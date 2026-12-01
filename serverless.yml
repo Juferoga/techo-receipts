@@ -1,0 +1,31 @@
+service: techo-receipts
+frameworkVersion: "3.40.0"
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: ${env:AWS_REGION, "us-east-1"}
+  environment:
+    APP_ENV: ${env:APP_ENV, "dev"}
+    EVENT_PUBLISHER: ${env:EVENT_PUBLISHER, "sns"}
+    SNS_TOPIC_ARN: ${env:SNS_TOPIC_ARN, ""}
+    QUEUE_RECEIPT_RESULTS_URL: ${env:QUEUE_RECEIPT_RESULTS_URL, ""}
+    SQS_ENDPOINT: ${env:SQS_ENDPOINT, ""}
+    S3_ENDPOINT: ${env:S3_ENDPOINT, ""}
+    S3_BUCKET: ${env:S3_BUCKET, "techo-files"}
+
+functions:
+  generateReceipt:
+    handler: src/handler.handler
+    events:
+      - sqs:
+          arn: ${env:QUEUE_RECEIPT_REQUESTS_ARN, "arn:aws:sqs:us-east-1:000000000000:techo-receipt-requests"}
+          batchSize: 10
+          functionResponseType: ReportBatchItemFailures
+
+plugins:
+  - serverless-offline
+
+custom:
+  serverless-offline:
+    httpPort: 8402
